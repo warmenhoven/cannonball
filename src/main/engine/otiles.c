@@ -222,7 +222,8 @@ void OTiles_update_tilemaps_predicted(OTiles* self, int8_t p)
         int32_t d0;
         split = (self->tilemap_ctrl & 3) == TILEMAP_SPLIT;
         self->tilemap_h_scr = h0 + Outrun_predict_share(2 * (self->tilemap_h_scr - h0));
-        oroad.horizon_y_bak = (int16_t)(y0 + Outrun_predict_share(2 * (oroad.horizon_y_bak - y0)));
+        /* The height follows the horizon of the road this frame draws */
+        oroad.horizon_y_bak = Outrun_hifps_horizon_step(oroad.horizon_y2, y0);
         if (split)
         {
             OTiles_update_fg_page_split(self);
@@ -244,6 +245,8 @@ void OTiles_update_tilemaps_predicted(OTiles* self, int8_t p)
         self->fg_v_scroll   = d0;
         self->bg_v_scroll   = d0;
     }
+    else
+        Outrun_hifps_horizon_drop();
     OTiles_write_tilemap_hw(self);
 }
 

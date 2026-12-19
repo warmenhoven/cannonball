@@ -46,6 +46,9 @@ update per `config.fps`), so any rate works, including non-multiples of 30.
   road tick computes is drawn three road ticks later). The updates keep
   their own pipeline; the frames run another at the frame rate
   (`outrun_hifps_road`, parked while an update runs and in save states).
+  Anything the frames draw from the road (the landscape height follows its
+  horizon) takes the frames' pipeline, never a mix of the two, or it jumps
+  on hills: count frames that step against the direction of movement.
 - Anything an update changes (coins, the timer toggle) must happen before
   `Outrun_hifps_save()`, or the next frame's restore throws it away. Input
   handled outside `Outrun_tick` runs after `Outrun_hifps_undo()`.

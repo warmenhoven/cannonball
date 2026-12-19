@@ -229,6 +229,9 @@ bool Outrun_hifps_state_settle(void);
 void Outrun_hifps_undo(void);
 uint8_t* Outrun_hifps_road_bytes(size_t* len);
 void Outrun_hifps_road_drop(void);
+int16_t Outrun_hifps_horizon_step(int16_t horizon, int16_t from);
+void Outrun_hifps_horizon_drop(void);
+uint8_t* Outrun_hifps_horizon_bytes(size_t* len);
 void Outrun_hifps_state_loaded(bool has_update);
 uint16_t Outrun_predict_speed(void);
 

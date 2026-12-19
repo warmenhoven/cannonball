@@ -138,6 +138,62 @@ void Outrun_hifps_road_drop(void)
     outrun_hifps_road_frames.parked = 0;
 }
 
+/* The landscape's height follows the horizon of the road. The 60 Hz */
+/* v-blank halves the distance to it; the frames ease toward their own */
+/* road pipeline's horizon by the same amount per 1/60 second, so the */
+/* landscape moves with the road they draw. 16.16 fixed point. */
+typedef struct outrun_hifps_horizon
+{
+    int32_t y;
+    uint8_t valid;
+} outrun_hifps_horizon;
+
+static outrun_hifps_horizon outrun_hifps_horizon_frames;
+
+/* 1 - 2^(-60/fps), 16.16: the share of the distance eased per frame */
+static int32_t Outrun_hifps_horizon_rate(int fps)
+{
+    switch (fps)
+    {
+        case 90:  return 24251;
+        case 120: return 19195;
+        case 150: return 15869;
+        case 180: return 13520;
+        case 210: return 11775;
+        case 240: return 10427;
+        case 270: return 9356;
+        case 300: return 8484;
+        case 330: return 7760;
+        case 360: return 7150;
+        case 440: return 5911;
+    }
+    return 0x8000;
+}
+
+int16_t Outrun_hifps_horizon_step(int16_t horizon, int16_t from)
+{
+    outrun_hifps_horizon* h = &outrun_hifps_horizon_frames;
+    int32_t target = (int32_t)horizon * 0x10000;
+    if (!h->valid)
+    {
+        h->y     = (int32_t)from * 0x10000;
+        h->valid = 1;
+    }
+    h->y += (int32_t)(((int64_t)(target - h->y) * Outrun_hifps_horizon_rate(config.fps)) / 0x10000);
+    return (int16_t)(h->y / 0x10000);
+}
+
+void Outrun_hifps_horizon_drop(void)
+{
+    outrun_hifps_horizon_frames.valid = 0;
+}
+
+uint8_t* Outrun_hifps_horizon_bytes(size_t* len)
+{
+    *len = sizeof(outrun_hifps_horizon_frames);
+    return (uint8_t*)&outrun_hifps_horizon_frames;
+}
+
 /* Save states keep the frames' pipeline too (parked while saving), so a */
 /* loaded state draws the same frames as the run it was saved from */
 uint8_t* Outrun_hifps_road_bytes(size_t* len)
@@ -342,6 +398,7 @@ void Outrun_init(Outrun* self)
     outrun_hifps_predicted     = false;
     outrun_hifps_road_in_oroad = false;
     outrun_hifps_road_frames.parked = 0;
+    outrun_hifps_horizon_frames.valid = 0;
 
     if (config.controls.haptic)
         OOutputs_set_mode(self->outputs, MODE_FFEEDBACK);
@@ -371,6 +428,7 @@ void Outrun_boot(Outrun* self)
     outrun_hifps_predicted     = false;
     outrun_hifps_road_in_oroad = false;
     outrun_hifps_road_frames.parked = 0;
+    outrun_hifps_horizon_frames.valid = 0;
     OSoundInt_init(&osoundint);
     outils_reset_random_seed(); /* Ensure we match the genuine boot up of the original game each time */
 }
@@ -394,6 +452,7 @@ void Outrun_tick(Outrun* self, bool tick_frame)
         if (outrun_hifps_road_in_oroad)
             Outrun_hifps_restore(false);
         outrun_hifps_road_frames.parked = 0;
+        outrun_hifps_horizon_frames.valid = 0;
     }
 
     self->tick_frame = tick_frame;

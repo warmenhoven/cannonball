@@ -50,7 +50,7 @@
 #include "libretro/savestate.h"
 
 #define SAVESTATE_MAGIC   0x53534243 /* "CBSS" */
-#define SAVESTATE_VERSION 3 /* 1: no session section, saved in game only; 2: no frames' road pipeline */
+#define SAVESTATE_VERSION 4 /* 1: no session section, saved in game only; 2: no frames' road pipeline; 3: no frames' horizon */
 
 enum { SAVESTATE_SIZE, SAVESTATE_SAVE, SAVESTATE_LOAD };
 
@@ -553,6 +553,11 @@ static bool savestate_walk(savestate_io* io)
             savestate_bytes(io, road, len);
         else if (io->mode == SAVESTATE_LOAD)
             Outrun_hifps_road_drop(); /* none in the state */
+        road = Outrun_hifps_horizon_bytes(&len);
+        if (io->version >= 4)
+            savestate_bytes(io, road, len);
+        else if (io->mode == SAVESTATE_LOAD)
+            Outrun_hifps_horizon_drop();
     }
     return io->ok;
 }
